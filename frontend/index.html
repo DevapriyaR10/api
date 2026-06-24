@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LedgerAPI · Dashboard</title>
+  <style>
+    /* ── Tokens ─────────────────────────────────────────────────────────── */
+    :root {
+      --bg:        #0f1117;
+      --surface:   #181c27;
+      --surface2:  #1e2435;
+      --border:    #2a3147;
+      --accent:    #4f8ef7;
+      --accent2:   #7c3aed;
+      --green:     #22c55e;
+      --red:       #f43f5e;
+      --muted:     #6b7a99;
+      --text:      #e2e8f0;
+      --text-dim:  #94a3b8;
+      --radius:    10px;
+      --font-mono: "JetBrains Mono", "Fira Code", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────────────── */
+    header {
+      padding: 18px 32px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 10;
+    }
+
+    .logo {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+    .logo span { color: var(--accent); }
+
+    .badge {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      background: #1a2035;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    .api-base {
+      margin-left: auto;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+    }
+    .api-base input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      width: 260px;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      padding: 28px 32px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .full-col { grid-column: 1 / -1; }
+
+    /* ── Cards ───────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title .pill {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .pill.post  { background: #1a3a28; color: #4ade80; }
+    .pill.get   { background: #1a2d4a; color: #60a5fa; }
+
+    /* ── Form controls ───────────────────────────────────────────────────── */
+    .field-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+    .field-row label { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+    input, select, textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-family: inherit;
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .inline-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* ── Buttons ─────────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+    .actions { display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
+
+    /* ── Response box ────────────────────────────────────────────────────── */
+    .resp-box {
+      background: #0b0e16;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--text-dim);
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 280px;
+      overflow-y: auto;
+      margin-top: 16px;
+    }
+
+    .resp-box.success { border-color: #1e4a30; }
+    .resp-box.error   { border-color: #4a1e2a; }
+    .resp-box.duplicate { border-color: #3a3a1e; }
+
+    .status-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+    }
+    .status-tag.s2xx { background: #1e4a30; color: #4ade80; }
+    .status-tag.s4xx { background: #4a1e2a; color: #f87171; }
+    .status-tag.s5xx { background: #4a2e1e; color: #fb923c; }
+    .status-tag.dup  { background: #3a3a1e; color: #fbbf24; }
+
+    /* ── Ranking table ───────────────────────────────────────────────────── */
+    .rank-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .rank-table th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .rank-table td {
+      padding: 11px 10px;
+      border-bottom: 1px solid #1a1f2e;
+      font-size: 13px;
+    }
+    .rank-table tr:hover td { background: var(--surface2); }
+
+    .rank-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .rank-num.gold   { color: #f59e0b; }
+    .rank-num.silver { color: #94a3b8; }
+    .rank-num.bronze { color: #b45309; }
+
+    .amount-cell { font-family: var(--font-mono); }
+    .amount-pos  { color: var(--green); }
+    .amount-neg  { color: var(--red); }
+
+    .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+    .score-bar {
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      min-width: 2px;
+      transition: width 0.5s ease;
+    }
+    .score-val { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+
+    .formula-box {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #0b0e16;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-dim);
+      line-height: 1.8;
+    }
+
+    /* ── Summary ─────────────────────────────────────────────────────────── */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .stat-value { font-size: 22px; font-weight: 700; font-family: var(--font-mono); }
+
+    .txn-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .txn-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: var(--surface2);
+      border-radius: 7px;
+      font-size: 12.5px;
+    }
+    .txn-meta { color: var(--muted); font-size: 11px; font-family: var(--font-mono); }
+    .txn-type-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .txn-type-tag.credit { background: #1e4a30; color: #4ade80; }
+    .txn-type-tag.debit  { background: #4a1e2a; color: #f87171; }
+
+    .empty-state { color: var(--muted); font-size: 12px; text-align: center; padding: 20px; }
+
+    /* ── Info tooltip chips ──────────────────────────────────────────────── */
+    .info-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+
+    /* ── Loading spinner ─────────────────────────────────────────────────── */
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Scrollbar ───────────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Ledger<span>API</span></div>
+  <div class="badge">v1.0.0</div>
+  <div class="api-base">
+    <input id="apiBase" value="" placeholder="https://your-app.onrender.com" />
+  </div>
+</header>
+
+<main>
+
+  <!-- ── POST /transaction ──────────────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">
+      <span class="pill post">POST</span>
+      /transaction
+    </div>
+
+    <div class="inline-row">
+      <div class="field-row">
+        <label>User ID *</label>
+        <input id="t-userId" placeholder="e.g. alice" value="alice" />
+      </div>
+      <div class="field-row">
+        <label>Name (first time)</label>
+        <input id="t-name" placeholder="e.g. Alice Sharma" value="Alice Sharma" />
+      </div>
+    </div>
+
+    <div class="inline-row">
+      <div class="field-row">
+        <label>Amount *</label>
+        <input id="t-amount" type="number" min="0.01" step="0.01" value="250" />
+      </div>
+      <div class="field-row">
+        <label>Type *</label>
+        <select id="t-type">
+          <option value="credit">credit</option>
+          <option value="debit">debit</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <label>Description</label>
+      <input id="t-desc" placeholder="Optional note" value="Monthly deposit" />
+    </div>
+
+    <div class="field-row">
+      <label>transaction_id (leave blank for auto)</label>
+      <input id="t-txnId" placeholder="e.g. my-idem-key-001" />
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="submitTransaction()">Submit Transaction</button>
+      <button class="btn btn-secondary btn-sm" onclick="fillDuplicateDemo()">↩ Re-send last (duplicate test)</button>
+    </div>
+
+    <div id="txn-resp" style="display:none"></div>
+  </div>
+
+  <!-- ── GET /summary/:userId ───────────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">
+      <span class="pill get">GET</span>
+      /summary/:userId
+    </div>
+
+    <div class="field-row">
+      <label>User ID</label>
+      <input id="s-userId" placeholder="e.g. alice" value="alice" />
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="fetchSummary()">Fetch Summary</button>
+    </div>
+
+    <div id="summary-resp" style="display:none"></div>
+  </div>
+
+  <!-- ── GET /ranking ───────────────────────────────────────────────────── -->
+  <div class="card full-col">
+    <div class="card-title">
+      <span class="pill get">GET</span>
+      /ranking
+      <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="fetchRanking()">
+        Refresh
+      </button>
+    </div>
+
+    <div id="ranking-resp">
+      <div class="empty-state">Click Refresh to load rankings.</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  const base = () => document.getElementById("apiBase").value.replace(/\/$/, "");
+
+  let lastTxnId = null;
+
+  function fmtJson(obj) {
+    return JSON.stringify(obj, null, 2);
+  }
+
+  function ts(unix) {
+    return new Date(unix * 1000).toLocaleString();
+  }
+
+  function statusTag(code, duplicate) {
+    if (duplicate) return `<div class="status-tag dup">⚠ 201 DUPLICATE (idempotent)</div>`;
+    if (code >= 200 && code < 300) return `<div class="status-tag s2xx">✓ ${code}</div>`;
+    if (code >= 400 && code < 500) return `<div class="status-tag s4xx">✗ ${code}</div>`;
+    return `<div class="status-tag s5xx">✗ ${code}</div>`;
+  }
+
+  // ── POST /transaction ─────────────────────────────────────────────────────
+
+  async function submitTransaction() {
+    const el = document.getElementById("txn-resp");
+    el.style.display = "block";
+    el.className = "resp-box";
+    el.innerHTML = `<span class="spinner"></span>  Sending…`;
+
+    const body = {
+      user_id: document.getElementById("t-userId").value.trim(),
+      name:    document.getElementById("t-name").value.trim() || undefined,
+      amount:  parseFloat(document.getElementById("t-amount").value),
+      type:    document.getElementById("t-type").value,
+      description: document.getElementById("t-desc").value.trim() || undefined,
+    };
+    const txnId = document.getElementById("t-txnId").value.trim();
+    if (txnId) body.transaction_id = txnId;
+
+    try {
+      const res = await fetch(`${base()}/transaction`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      const isDup = data.duplicate === true;
+
+      if (res.ok && !isDup) lastTxnId = data.transaction_id;
+
+      el.className = `resp-box ${isDup ? "duplicate" : res.ok ? "success" : "error"}`;
+      el.innerHTML = statusTag(res.status, isDup) + fmtJson(data);
+    } catch (err) {
+      el.className = "resp-box error";
+      el.innerHTML = `<div class="status-tag s5xx">✗ NETWORK ERROR</div>${err.message}`;
+    }
+  }
+
+  function fillDuplicateDemo() {
+    if (!lastTxnId) {
+      alert("Submit at least one transaction first.");
+      return;
+    }
+    document.getElementById("t-txnId").value = lastTxnId;
+  }
+
+  // ── GET /summary ──────────────────────────────────────────────────────────
+
+  async function fetchSummary() {
+    const el = document.getElementById("summary-resp");
+    el.style.display = "block";
+    el.className = "resp-box";
+    el.innerHTML = `<span class="spinner"></span>  Loading…`;
+
+    const uid = document.getElementById("s-userId").value.trim();
+    if (!uid) { el.innerHTML = "User ID required."; return; }
+
+    try {
+      const res = await fetch(`${base()}/summary/${encodeURIComponent(uid)}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        el.className = "resp-box error";
+        el.innerHTML = statusTag(res.status) + fmtJson(data);
+        return;
+      }
+
+      const balColor = data.total_amount >= 0 ? "var(--green)" : "var(--red)";
+      const txnHtml = (data.recent_transactions || []).map(t => `
+        <div class="txn-item">
+          <div>
+            <span class="txn-type-tag ${t.type}">${t.type}</span>
+            <span style="margin-left:8px">${t.description || "—"}</span>
+          </div>
+          <div style="text-align:right">
+            <div class="amount-cell ${t.type === "credit" ? "amount-pos" : "amount-neg"}">
+              ${t.type === "credit" ? "+" : "−"}₹${t.amount.toLocaleString()}
+            </div>
+            <div class="txn-meta">${ts(t.created_at)}</div>
+          </div>
+        </div>
+      `).join("") || `<div class="empty-state">No transactions yet.</div>`;
+
+      el.className = "resp-box success";
+      el.innerHTML = `
+        ${statusTag(res.status)}
+        <div class="stat-grid" style="margin-top:6px">
+          <div class="stat-box">
+            <div class="stat-label">Net Balance</div>
+            <div class="stat-value" style="color:${balColor}">₹${data.total_amount.toLocaleString()}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Transactions</div>
+            <div class="stat-value">${data.transaction_count}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Last Active</div>
+            <div class="stat-value" style="font-size:12px;margin-top:4px">${ts(data.last_transaction_at)}</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin:6px 0 4px">Recent Transactions</div>
+        <div class="txn-list">${txnHtml}</div>
+      `;
+    } catch (err) {
+      el.className = "resp-box error";
+      el.innerHTML = `<div class="status-tag s5xx">✗ NETWORK ERROR</div>${err.message}`;
+    }
+  }
+
+  // ── GET /ranking ──────────────────────────────────────────────────────────
+
+  async function fetchRanking() {
+    const el = document.getElementById("ranking-resp");
+    el.innerHTML = `<div class="empty-state"><span class="spinner"></span>  Loading rankings…</div>`;
+
+    try {
+      const res = await fetch(`${base()}/ranking`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        el.innerHTML = `<div class="resp-box error">${statusTag(res.status)}${fmtJson(data)}</div>`;
+        return;
+      }
+
+      const maxScore = data.ranking[0]?.score || 1;
+
+      const rows = data.ranking.map(u => {
+        const rankClass = u.rank === 1 ? "gold" : u.rank === 2 ? "silver" : u.rank === 3 ? "bronze" : "";
+        const balClass  = u.total_amount >= 0 ? "amount-pos" : "amount-neg";
+        const barWidth  = Math.round((u.score / maxScore) * 140);
+        const medal     = u.rank === 1 ? "🥇" : u.rank === 2 ? "🥈" : u.rank === 3 ? "🥉" : "";
+        return `
+          <tr>
+            <td><span class="rank-num ${rankClass}">${medal || "#" + u.rank}</span></td>
+            <td>
+              <div style="font-weight:600">${u.name}</div>
+              <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${u.user_id}</div>
+            </td>
+            <td class="amount-cell ${balClass}">₹${u.total_amount.toLocaleString()}</td>
+            <td style="font-family:var(--font-mono)">${u.transaction_count}</td>
+            <td>
+              <div class="score-bar-wrap">
+                <div class="score-bar" style="width:${barWidth}px"></div>
+                <span class="score-val">${u.score.toFixed(4)}</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      el.innerHTML = `
+        <table class="rank-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>User</th>
+              <th>Net Balance</th>
+              <th>Txn Count</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="formula-box">
+          <strong style="color:var(--text)">Score formula</strong><br>
+          ${data.score_formula}
+        </div>
+      `;
+    } catch (err) {
+      el.innerHTML = `<div class="resp-box error"><div class="status-tag s5xx">✗ NETWORK ERROR</div>${err.message}</div>`;
+    }
+  }
+
+  // Auto-load ranking on page open
+  window.addEventListener("load", fetchRanking);
+</script>
+</body>
+</html>
